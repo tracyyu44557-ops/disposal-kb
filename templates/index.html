@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block body %}
+<section class="hero">
+  <span class="hero-badge">知识库 · 问答助手</span>
+  <h1>处置中心操作知识库</h1>
+  <p>用一句话提问，直接得到答案和依据。</p>
+  <form class="hero-ask" action="{{ url_for('ask_view') }}" method="get">
+    <input type="text" name="q" placeholder="直接问：调查中的事件能不能直接结案？" aria-label="提问">
+    {% if role %}<input type="hidden" name="role" value="{{ role }}">{% endif %}
+    <button type="submit">提问</button>
+  </form>
+  <div class="chips">
+    {% for t in hot %}<a class="chip" href="{{ url_for('ask_view', q=t, role=role or None) }}">{{ t }}</a>{% endfor %}
+  </div>
+  <div class="stats">
+    <div><b>{{ stats.total }}</b>条内容</div>
+    <div><b>{{ stats.cats }}</b>个分类</div>
+    <div><b>{{ stats.roles }}</b>种角色视图</div>
+  </div>
+</section>
+<h2>按分类浏览</h2>
+<section class="cards2">
+  {% for dir, c in cats %}
+  <a class="card2" href="{{ url_for('category', cat_dir=dir, role=role or None) }}">
+    <span class="ic">{{ c.icon }}</span><strong>{{ c.name }}</strong><span class="d">{{ c.desc }}</span><span class="n">{{ c.n }} 条 →</span>
+  </a>
+  {% endfor %}
+</section>
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} - 处置中心操作知识库{% endblock %}
+{% block body %}
+<h1>{{ title }}</h1>
+{% if results is not none %}
+  {% if not results %}<p class="sub">没有找到相关内容。可以换个说法，或联系团队管理员。</p>{% endif %}
+  <ul class="list">
+  {% for score, d, snip in results %}
+    <li><a href="{{ url_for('entry', slug=d.slug) }}">{{ d.title }}</a>
+      <span class="meta">{{ d.category }} · 适用：{{ d.roles|join('、') }}</span>
+      <p class="snip">{{ snip }}</p></li>
+  {% endfor %}
+  </ul>
+{% else %}
+  <ul class="list">
+  {% for d in docs %}
+    <li><a href="{{ url_for('entry', slug=d.slug) }}">{{ d.title }}</a>
+      <span class="meta">适用：{{ d.roles|join('、') }} · {{ d.meta.get('status','') }}</span></li>
+  {% else %}<li class="sub">这个分类下暂时没有内容。</li>{% endfor %}
+  </ul>
+{% endif %}
+{% endblock %}

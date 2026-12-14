@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}{{ d.title }} - 处置中心操作知识库{% endblock %}
+{% block body %}
+<nav class="crumb"><a href="{{ url_for('index') }}">首页</a> / <a href="{{ url_for('category', cat_dir=d.cat_dir) }}">{{ d.category }}</a></nav>
+<article class="entry">
+  <div class="badges">
+    <span class="badge">适用：{{ d.roles|join('、') }}</span>
+    {% set st = d.meta.get('status','') %}
+    {% if st %}<span class="badge {{ 'warn' if '待上线' in st else ('bad' if '过期' in st else 'ok') }}">{{ st }}</span>{% endif %}
+  </div>
+  {% if '待上线' in d.meta.get('status','') %}<p class="notice">这条内容对应的功能还没有上线，上线后才生效。</p>{% endif %}
+  {% if '待线上核对' in d.meta.get('check','') %}<p class="notice">这条内容还没有在线上系统核对过，按钮名称和位置可能有出入。</p>{% endif %}
+  {{ html|safe }}
+  {% set items = [('依据', d.meta.get('source','')), ('负责人', d.meta.get('owner','')), ('更新', d.meta.get('updated','')), ('校对', d.meta.get('check',''))] %}
+  <p class="foot-meta">{% for k, v in items if v and v != '待填写' %}{{ k }}：{{ v }}　{% endfor %}</p>
+</article>
+{% endblock %}

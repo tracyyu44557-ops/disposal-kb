@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}问答 - 处置中心操作知识库{% endblock %}
+{% block body %}
+<div class="chatpage"><div id="chat"></div></div>
+<script src="{{ url_for('static', filename='chat.js') }}"></script>
+<script>
+KBChat({
+  root: document.getElementById("chat"),
+  hot: {{ hot|tojson }},
+  initial: {{ q|tojson }},
+  askFn: function (q) {
+    var sel = document.querySelector("select[name=role]");
+    var role = sel ? sel.value : "";
+    return fetch("{{ url_for('api_ask') }}?q=" + encodeURIComponent(q) + "&role=" + encodeURIComponent(role)).then(function (r) { return r.json(); });
+  }
+});
+</script>
+{% endblock %}
