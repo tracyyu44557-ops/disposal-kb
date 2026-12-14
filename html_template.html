@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>处置中心操作知识库</title>
+<style>
+:root{--bg:#f5f6f8;--panel:#fff;--ink:#1b2430;--sub:#5d6877;--line:#dfe3e9;--accent:#1f5fa8;--ok:#0f766e;--warn:#92400e;--warn-bg:#fff4dc;--bad:#991b1b}
+@media (prefers-color-scheme:dark){:root{--bg:#12161c;--panel:#1a2029;--ink:#e6eaf0;--sub:#9aa6b6;--line:#2b3441;--accent:#7fb2f0;--ok:#5eead4;--warn:#f1d48a;--warn-bg:#33290f;--bad:#fca5a5}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.7 -apple-system,"PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif}
+a{color:var(--accent);text-decoration:none;cursor:pointer}a:hover{text-decoration:underline}
+.wrap{max-width:900px;margin:0 auto;padding:0 20px}
+.top{background:var(--panel);border-bottom:1px solid var(--line)}
+.bar{display:flex;gap:16px;align-items:center;padding-top:12px;padding-bottom:12px;flex-wrap:wrap}
+.brand{font-weight:650;font-size:17px;color:var(--ink)}
+.search{display:flex;gap:6px;flex:1;min-width:280px}
+.search input{flex:1;min-width:0;padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
+.search select,.search button{padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit}
+.search button{background:var(--accent);border-color:var(--accent);color:#fff;cursor:pointer}
+h1{font-size:22px;margin:28px 0 6px}h2{font-size:17px;margin:28px 0 8px}
+.sub{color:var(--sub);margin:0 0 16px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;justify-content:space-between;color:var(--ink)}
+.card:hover{border-color:var(--accent);text-decoration:none}.card span{color:var(--sub)}
+.list{list-style:none;padding:0;margin:0}
+.list li{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin-bottom:8px}
+.meta{color:var(--sub);font-size:13px;margin-left:10px}.snip{margin:6px 0 0;color:var(--sub);font-size:14px}
+.crumb{margin:22px 0 10px;color:var(--sub);font-size:14px}
+.entry{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 28px 22px}
+.entry h1{margin-top:20px}.entry h2{border-bottom:1px solid var(--line);padding-bottom:4px}
+.entry table{border-collapse:collapse;width:100%;margin:12px 0}
+.entry th,.entry td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+.entry th{background:var(--bg)}
+.entry pre{background:var(--bg);padding:12px;border-radius:8px;overflow:auto}
+.badges{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.badge{font-size:12.5px;padding:2px 10px;border-radius:999px;background:var(--bg);border:1px solid var(--line);color:var(--sub)}
+.badge.ok{color:var(--ok)}.badge.warn{color:var(--warn);background:var(--warn-bg)}.badge.bad{color:var(--bad)}
+.notice{background:var(--warn-bg);color:var(--warn);padding:8px 12px;border-radius:8px;font-size:14px;margin:12px 0 0}
+.foot-meta{margin-top:26px;padding-top:12px;border-top:1px solid var(--line);color:var(--sub);font-size:13px}
+.foot{color:var(--sub);font-size:13px;padding-top:30px;padding-bottom:30px}
+.askbox{display:flex;gap:8px;margin:0 0 22px}
+.askbox input{flex:1;min-width:0;padding:11px 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);font:inherit;font-size:16px}
+.askbox button{padding:11px 22px;border:1px solid var(--accent);border-radius:10px;background:var(--accent);color:#fff;font:inherit;cursor:pointer}
+.try{color:var(--sub);font-size:14px;margin:-8px 0 18px}
+.answer{margin-bottom:14px;padding-top:14px}
+.answer .from{margin:4px 0 0;font-weight:600}
+.answer .more{margin:14px 0 0;font-size:14px}
+mark{background:var(--warn-bg);color:inherit;border-radius:3px}
+/*__EXTRA_CSS__*/
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap bar">
+  <a class="brand" id="brand">处置中心操作知识库</a>
+  <a href="#/ask/">问答</a>
+  <form class="search" id="sf">
+    <input type="search" id="q" placeholder="搜索操作，比如：快速结案" aria-label="搜索">
+    <select id="role" aria-label="角色"></select>
+    <button type="submit">搜索</button>
+  </form>
+</div></header>
+<main class="wrap" id="main"></main>
+<footer class="wrap foot">内容有疑问或发现与系统不一致，请联系对应条目的负责人。</footer>
+<script>
+const DATA = /*__DATA__*/null;
+const DOCS = DATA.docs, CATS = DATA.cats;
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+// 角色下拉
+$("role").innerHTML = '<option value="">全部角色</option>' + DATA.roles.map(r => `<option value="${r}">${r}</option>`).join("");
+let role = "";
+
+const roleOk = d => !role || d.roles.includes("全部") || d.roles.includes(role);
+
+// 中文搜索：两个字一组（与网站版一致）
+function grams(s) {
+  s = s.toLowerCase().replace(/\s+/g, "");
+  const g = new Set();
+  for (let i = 0; i < s.length - 1; i++) g.add(s.slice(i, i + 2));
+  if (!g.size && s) g.add(s);
+  return g;
+}
+DOCS.forEach(d => { d.gt = grams(d.title); d.gb = grams(d.text); });
+
+function search(q) {
+  q = q.trim();
+  const qg = grams(q), ql = q.toLowerCase(), out = [];
+  if (!qg.size) return out;
+  for (const d of DOCS) {
+    if (!roleOk(d)) continue;
+    const tl = d.text.toLowerCase();
+    let hitN = 0, tN = 0, bN = 0;
+    qg.forEach(g => { const inT = d.gt.has(g), inB = d.gb.has(g); if (inT || inB) hitN++; if (inT) tN++; if (inB) bN++; });
+    if (hitN / qg.size < 0.5 && !tl.includes(ql)) continue;
+    let score = 3 * tN + bN;
+    if (d.title.toLowerCase().includes(ql)) score += 10;
+    if (tl.includes(ql)) score += 5;
+    let i = tl.indexOf(ql);
+    if (i < 0) { let first = null; for (const g of qg) { if (tl.includes(g)) { first = g; break; } } i = first ? tl.indexOf(first) : 0; }
+    out.push({ score, d, snip: d.text.slice(Math.max(0, i - 30), i + 90).trim() });
+  }
+  return out.sort((a, b) => b.score - a.score);
+}
+
+// ===== 第一层问答：不用模型，从知识库里找出最相关的段落 =====
+const FILLERS = ["怎么样","怎么办","怎么","如何","能不能","可不可以","是不是","有没有","请问","一下","可以","能够","什么","为什么","是否","吗","呢","吧","啊","的","了","我","要","想","是","用","会","就"];
+function qPieces(q) {
+  q = q.toLowerCase().replace(/[^\p{L}\p{N}_]/gu, "");
+  FILLERS.forEach(w => { q = q.split(w).join(" "); });
+  return q.split(" ").filter(p => p.length > 1);
+}
+function qGrams(q) { const out = new Set(); qPieces(q).forEach(p => grams(p).forEach(g => out.add(g))); return out; }
+DOCS.forEach(d => d.sections.forEach(s => { s.g = grams(s.text); s.gh = grams(s.heading); }));
+const inter = (a, b) => { let n = 0; a.forEach(x => { if (b.has(x)) n++; }); return n; };
+
+function ask(q) {
+  const qg = qGrams(q);
+  if (!qg.size) return [];
+  const pieces = qPieces(q);
+  const howto = ["怎么","如何","怎样","步骤","操作","流程"].some(w => q.includes(w));
+  let found = [];
+  for (const d of DOCS) {
+    if (!roleOk(d)) continue;
+    for (const s of d.sections) {
+      let hit = 0; qg.forEach(g => { if (s.g.has(g) || d.gt.has(g)) hit++; });
+      if (hit / qg.size < 0.4) continue;
+      let score = inter(qg, s.g) + 3 * inter(qg, d.gt) + 2 * inter(qg, s.gh);
+      const tl = d.title.toLowerCase(), hl = s.heading.toLowerCase();
+      pieces.forEach(pc => { if (tl.includes(pc)) score += 4; if (hl.includes(pc)) score += 2; });
+      if (howto && s.heading === "步骤") score += 4;
+      found.push({ score, d, s });
+    }
+  }
+  found.sort((a, b) => b.score - a.score);
+  const top = found.length ? found[0].score : 0;
+  found = found.filter(f => f.score >= 0.4 * top);
+  const per = {}, picked = [];
+  for (const f of found) {
+    if ((per[f.d.slug] || 0) >= 2) continue;
+    per[f.d.slug] = (per[f.d.slug] || 0) + 1;
+    picked.push(f);
+    if (picked.length >= 3) break;
+  }
+  return picked;
+}
+
+const leadLine = (lines, qg, heading) => {
+  if (heading === "步骤" && lines.length > 1) {
+    const t = "共 " + lines.length + " 步：" + lines.map(l => l.replace(/。$/, "")).join(" → ");
+    return t.length <= 110 ? t : t.slice(0, 110).replace(/[，、；;, →]+$/, "") + "…";
+  }
+  let best = "", bs = -1;
+  lines.forEach(l => { const sc = inter(qg, grams(l)); if (sc > bs) { best = l; bs = sc; } });
+  return best.length > 110 ? best.slice(0, 110).replace(/[，、；;, ]+$/, "") + "…" : best;
+};
+
+function hotQuestions(n = 6) {
+  const out = [];
+  ["常见问题", "操作任务", "规则与概念"].forEach(cat => DOCS.forEach(d => {
+    if (d.category === cat && roleOk(d) && !out.includes(d.title)) out.push(d.title);
+  }));
+  return out.slice(0, n);
+}
+
+function buildResult(q) {
+  const picked = ask(q), qg = qGrams(q);
+  const answers = picked.map(({ d, s }) => ({
+    title: d.title, url: "#/entry/" + encodeURIComponent(d.slug), heading: s.heading, html: s.html,
+    category: d.category, roles: d.roles.join("、"), pending: (d.meta.status || "").includes("待上线")
+  }));
+  let lead = null;
+  if (picked.length) {
+    const { d, s } = picked[0];
+    lead = { text: leadLine(s.lines, qg, s.heading), title: d.title, url: "#/entry/" + encodeURIComponent(d.slug), heading: s.heading };
+  }
+  const used = new Set(picked.map(p => p.d.slug)), usedT = new Set(picked.map(p => p.d.title));
+  const cand = [];
+  DOCS.forEach(d => {
+    if (used.has(d.slug) || d.category === "版本变更" || !roleOk(d)) return;
+    const sc = 3 * inter(qg, d.gt) + inter(qg, d.gb);
+    if (sc > 0) cand.push([sc, d.title]);
+  });
+  cand.sort((a, b) => b[0] - a[0]);
+  const related = cand.slice(0, 3).map(c => c[1]);
+  hotQuestions(8).forEach(t => { if (related.length < 3 && !related.includes(t) && !usedT.has(t) && t !== q) related.push(t); });
+  return { answers, lead, related };
+}
+
+/*__CHAT_JS__*/
+
+function mountAsk(q) {
+  KBChat({ root: document.getElementById("chat"), hot: hotQuestions(), initial: q, askFn: x => Promise.resolve(buildResult(x)) });
+}
+
+const CAT_STYLE = { "规则与概念": ["📘", "规则、口径和术语"], "操作任务": ["🧭", "一步步照着做"], "常见问题": ["💬", "高频疑问速查"], "版本变更": ["🕘", "需求上线后哪里变了"] };
+
+function viewAsk() { return '<div class="chatpage"><div id="chat"></div></div>'; }
+
+const link = (hash, text) => `<a href="#${hash}">${text}</a>`;
+
+function viewIndex() {
+  const docs = DOCS.filter(roleOk);
+  const cards = CATS.map(c => {
+    const n = docs.filter(d => d.catDir === c.dir).length, st = CAT_STYLE[c.name] || ["📄", ""];
+    return `<a class="card2" href="#/category/${encodeURIComponent(c.dir)}"><span class="ic">${st[0]}</span><strong>${esc(c.name)}</strong><span class="d">${st[1]}</span><span class="n">${n} 条 →</span></a>`;
+  }).join("");
+  const hot = hotQuestions().map(t => `<a class="chip" href="#/ask/${encodeURIComponent(t)}">${esc(t)}</a>`).join("");
+  return `<section class="hero"><span class="hero-badge">知识库 · 问答助手</span><h1>处置中心操作知识库</h1><p>用一句话提问，直接得到答案和依据。</p>
+  <form class="hero-ask" onsubmit="event.preventDefault();var v=this.q.value.trim();if(v)location.hash='/ask/'+encodeURIComponent(v);"><input type="text" name="q" placeholder="直接问：调查中的事件能不能直接结案？" aria-label="提问"><button type="submit">提问</button></form>
+  <div class="chips">${hot}</div>
+  <div class="stats"><div><b>${docs.length}</b>条内容</div><div><b>${CATS.length}</b>个分类</div><div><b>${DATA.roles.length}</b>种角色视图</div></div></section>
+  <h2>按分类浏览</h2><section class="cards2">${cards}</section>`;
+}
+
+function viewCategory(dir) {
+  const c = CATS.find(x => x.dir === dir);
+  const docs = DOCS.filter(d => d.catDir === dir && roleOk(d));
+  const items = docs.map(d => `<li>${link("/entry/" + encodeURIComponent(d.slug), esc(d.title))}<span class="meta">适用：${esc(d.roles.join("、"))} · ${esc(d.meta.status || "")}</span></li>`).join("")
+    || '<li class="sub">这个分类下暂时没有内容。</li>';
+  return `<h1>${esc(c ? c.name : dir)}</h1><ul class="list">${items}</ul>`;
+}
+
+function viewSearch(q) {
+  const res = search(q);
+  const items = res.map(r => `<li>${link("/entry/" + encodeURIComponent(r.d.slug), esc(r.d.title))}<span class="meta">${esc(r.d.category)} · 适用：${esc(r.d.roles.join("、"))}</span><p class="snip">${esc(r.snip)}</p></li>`).join("");
+  return `<h1>搜索：${esc(q)}</h1>${res.length ? "" : '<p class="sub">没有找到相关内容。可以换个说法，或联系团队管理员。</p>'}<ul class="list">${items}</ul>`;
+}
+
+function viewEntry(slug) {
+  const d = DOCS.find(x => x.slug === slug);
+  if (!d) return '<h1>没有找到这条内容</h1><p><a href="#/">回到首页</a></p>';
+  const st = d.meta.status || "", ck = d.meta.check || "";
+  const cls = st.includes("待上线") ? "warn" : (st.includes("过期") ? "bad" : "ok");
+  return `<nav class="crumb"><a href="#/">首页</a> / <a href="#/category/${encodeURIComponent(d.catDir)}">${esc(d.category)}</a></nav>
+  <article class="entry"><div class="badges"><span class="badge">适用：${esc(d.roles.join("、"))}</span>${st ? `<span class="badge ${cls}">${esc(st)}</span>` : ""}</div>
+  ${st.includes("待上线") ? '<p class="notice">这条内容对应的功能还没有上线，上线后才生效。</p>' : ""}
+  ${ck.includes("待线上核对") ? '<p class="notice">这条内容还没有在线上系统核对过，按钮名称和位置可能有出入。</p>' : ""}
+  ${d.html}
+  <p class="foot-meta">${[["依据", d.meta.source], ["负责人", d.meta.owner], ["更新", d.meta.updated], ["校对", ck]].filter(x => x[1] && x[1] !== "待填写").map(x => x[0] + "：" + esc(x[1])).join("　")}</p></article>`;
+}
+
+function route() {
+  const h = decodeURIComponent(location.hash.slice(1) || "/");
+  let html, askQ = null;
+  if (h.startsWith("/category/")) html = viewCategory(h.slice(10));
+  else if (h.startsWith("/entry/")) html = viewEntry(h.slice(7));
+  else if (h.startsWith("/ask")) { html = viewAsk(); askQ = h.slice(5); }
+  else if (h.startsWith("/search/")) html = viewSearch(h.slice(8));
+  else html = viewIndex();
+  $("main").innerHTML = html;
+  window.scrollTo(0, 0);
+  if (askQ !== null) mountAsk(askQ);
+}
+
+$("sf").addEventListener("submit", e => {
+  e.preventDefault();
+  const q = $("q").value.trim();
+  if (q) location.hash = "/search/" + encodeURIComponent(q);
+});
+$("role").addEventListener("change", e => { role = e.target.value; route(); });
+$("brand").addEventListener("click", () => { location.hash = "/"; });
+window.addEventListener("hashchange", route);
+route();
+</script>
+</body>
+</html>
